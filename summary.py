@@ -88,8 +88,19 @@ class Summary:
         获取指定数量的消息
         """
         from astrbot.core.platform.sources.aiocqhttp.aiocqhttp_message_event import AiocqhttpMessageEvent
-        assert isinstance(event, AiocqhttpMessageEvent)
-        client = event.bot
+        from astrbot.core.platform.sources.aiocqhttp.aiocqhttp_platform_adapter import AiocqhttpAdapter
+        client = None
+        if isinstance(event, AiocqhttpMessageEvent):
+            client = event.bot
+        # fix: 当使用定时任务时能够正确获取CQHttp对象
+        else:
+            for p in self.context.platform_manager.get_insts():
+                if isinstance(p, AiocqhttpAdapter):
+                    client = p.get_client()
+                    break
+            if client is None:
+                logger.info("无法获取适配器状态")
+                return "适配器获取失败"
         # 调用API获取群聊历史消息
         ret = await client.api.call_action("get_group_msg_history", **payloads)
         # 拿到bot本身的登录信息
