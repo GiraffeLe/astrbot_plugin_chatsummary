@@ -1,6 +1,7 @@
 from .summary import Summary
-
-from astrbot.api import AstrBotConfig, logger
+from .obsidian import append_daily
+from .Tools.tool_summary import Message_Fetch,llm_summary,daily_push
+from astrbot.api import AstrBotConfig,logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, register
 
@@ -9,10 +10,14 @@ from astrbot.api.star import Context, Star, register
 class ChatSummary(Star):
 
     s : Summary
-
+    app_path : str
     def __init__(self, context: Context,config:AstrBotConfig):
         super().__init__(context)
         self.s = Summary(context,config)
+        self.app_path = config.get("app_path","")
+        self.context.add_llm_tools(Message_Fetch(summary=self.s))
+        self.context.add_llm_tools(llm_summary(summary=self.s))
+        self.context.add_llm_tools(daily_push(app_path=self.app_path))
 
     @filter.event_message_type(filter.EventMessageType.GROUP_MESSAGE)
     @filter.command("group_summary",alias={"消息总结"})
@@ -34,3 +39,17 @@ class ChatSummary(Star):
         
         result = await self.s.do_summary(message_text) #type:ignore
         yield event.plain_result(result)
+
+    @filter.command_group("obsidian")
+    def obsidian():
+        pass
+
+    @obsidian.command("daily")
+    async def obsidian_daily_append(self,event:AstrMessageEvent,content:str):
+        result = await append_daily(content,self.app_path)
+        logger.info(result)
+        returncode = result["returncode"] #type:ignore
+        if not returncode:
+            yield event.plain_result(f"内容:{content[:10]}...添加成功")
+        else:
+            yield event.plain_result(f"内容:{content[:10]}...添加失败,请检查控制台日志") 
