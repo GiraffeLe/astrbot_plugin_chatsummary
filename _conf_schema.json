@@ -10,5 +10,11 @@
     "type": "int",
     "default": 50,
     "hint": "建议根据自己的每日发言频率填写"
+  },
+  "app_path": {
+    "description": "程序Obsidian.com的路径",
+    "type": "string",
+    "default": "obsidian.com",
+    "hint": "填写的是绝对路径,例如D:/XXX/obsidian/obsidian.com"
   }
 }
